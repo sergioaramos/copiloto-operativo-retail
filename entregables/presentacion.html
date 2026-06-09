@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copiloto Operativo Mercaldas — Presentación</title>
+<style>
+  :root{ --teal:#0D7377; --teal2:#14a3a8; --gold:#C9A230; --dark:#0F172A; --gray:#5b6677; --bg:#f7fafc; --neg:#C62828; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ height:100%; }
+  body{ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--dark); overflow:hidden; }
+  #progress{ position:fixed; top:0; left:0; height:5px; background:linear-gradient(90deg,var(--teal),var(--teal2)); width:0; transition:width .4s ease; z-index:50; }
+  .deck{ height:100vh; width:100vw; position:relative; }
+  .slide{ position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center;
+    padding:5vh 8vw; opacity:0; transform:translateX(40px) scale(.98); pointer-events:none;
+    transition:opacity .5s ease, transform .5s ease; overflow:auto; }
+  .slide.active{ opacity:1; transform:translateX(0) scale(1); pointer-events:auto; }
+  .slide.prev{ transform:translateX(-40px) scale(.98); }
+  .bar{ width:64px; height:7px; border-radius:99px; background:var(--gold); margin-bottom:18px; }
+  h1{ font-size:clamp(28px,4.4vw,56px); color:var(--teal); line-height:1.08; letter-spacing:-.5px; }
+  h2{ font-size:clamp(22px,3.2vw,38px); color:var(--teal); margin-bottom:6px; letter-spacing:-.3px; }
+  ul{ list-style:none; margin-top:12px; }
+  li{ font-size:clamp(15px,1.85vw,23px); color:var(--dark); margin:13px 0; padding-left:32px; position:relative;
+    opacity:0; transform:translateY(14px); }
+  li::before{ content:""; position:absolute; left:0; top:.55em; width:11px; height:11px; border-radius:3px;
+    background:var(--teal); transform:rotate(45deg); }
+  .slide.active li{ animation:rise .5s forwards; }
+  .slide.active li:nth-child(1){animation-delay:.12s} .slide.active li:nth-child(2){animation-delay:.24s}
+  .slide.active li:nth-child(3){animation-delay:.36s} .slide.active li:nth-child(4){animation-delay:.48s}
+  .slide.active li:nth-child(5){animation-delay:.60s}
+  @keyframes rise{ to{ opacity:1; transform:translateY(0); } }
+  .center{ align-items:center; text-align:center; justify-content:center; }
+  .center .sub{ font-size:clamp(17px,2.1vw,26px); color:var(--gray); margin:10px 0; opacity:0; animation:rise .6s .2s forwards; }
+  .center h1{ font-size:clamp(34px,5.6vw,68px); }
+  .tag{ display:inline-block; background:rgba(13,115,119,.1); color:var(--teal); font-weight:700;
+    font-size:13px; padding:4px 10px; border-radius:99px; margin-bottom:12px; }
+  /* animación de bloques (diagramas/ejemplos) */
+  .fx{ opacity:0; transform:translateY(16px); }
+  .slide.active .fx{ animation:rise .55s .15s forwards; }
+  /* cards */
+  .cards{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:20px; }
+  .card{ background:#fff; border:1px solid #e2e8f0; border-left:5px solid var(--teal); border-radius:12px;
+    padding:16px; box-shadow:0 6px 18px rgba(13,115,119,.06); opacity:0; transform:translateY(14px); }
+  .slide.active .card{ animation:rise .5s forwards; }
+  .slide.active .card:nth-child(2){animation-delay:.15s} .slide.active .card:nth-child(3){animation-delay:.3s}
+  .card h3{ color:var(--teal); font-size:clamp(15px,1.7vw,20px); margin-bottom:8px; }
+  .card p{ color:var(--gray); font-size:clamp(13px,1.5vw,17px); line-height:1.45; }
+  /* diagrama de flujo */
+  .flow{ display:flex; align-items:stretch; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:16px; }
+  .node{ background:#fff; border:1px solid #cdd7e1; border-top:4px solid var(--teal); border-radius:12px;
+    padding:14px 16px; min-width:150px; max-width:230px; text-align:center; box-shadow:0 6px 16px rgba(2,40,50,.06); }
+  .node.alt{ border-top-color:var(--gold); } .node.dim{ border-top-color:#94a3b8; }
+  .node .t{ font-weight:800; color:var(--teal); font-size:clamp(14px,1.6vw,19px); }
+  .node.alt .t{ color:var(--gold); }
+  .node .d{ font-size:clamp(12px,1.3vw,15px); color:var(--gray); margin-top:4px; line-height:1.35; }
+  .arr{ display:flex; align-items:center; font-size:30px; color:var(--gold); font-weight:700; }
+  .subrow{ margin-top:14px; text-align:center; color:var(--gray); font-size:clamp(13px,1.5vw,17px); }
+  .chips{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:8px; }
+  .chip{ background:rgba(13,115,119,.08); color:var(--teal); border:1px solid #cfe3e4; border-radius:99px;
+    padding:6px 14px; font-weight:600; font-size:clamp(12px,1.4vw,16px); }
+  /* pipeline spec-driven */
+  .pipe{ display:flex; align-items:stretch; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:20px; }
+  .step{ position:relative; background:linear-gradient(135deg,#0d7377,#14a3a8); color:#fff; border-radius:14px;
+    padding:18px 16px 14px; min-width:150px; max-width:200px; box-shadow:0 8px 20px rgba(13,115,119,.25); }
+  .step .n{ position:absolute; top:-12px; left:-12px; width:30px; height:30px; border-radius:50%;
+    background:var(--gold); color:#1a1300; font-weight:800; display:flex; align-items:center; justify-content:center; font-size:14px; }
+  .step .t{ font-weight:800; font-size:clamp(15px,1.7vw,20px); }
+  .step .d{ font-size:clamp(12px,1.3vw,15px); opacity:.92; margin-top:5px; line-height:1.35; }
+  .step.green{ background:linear-gradient(135deg,#2E7D32,#43a047); }
+  /* ejemplo */
+  .ex{ background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:18px 20px; margin-top:14px;
+    box-shadow:0 8px 24px rgba(2,40,50,.07); max-width:980px; }
+  .ex .q{ font-weight:800; color:var(--teal); font-size:clamp(15px,1.8vw,21px); }
+  .ex .a{ color:var(--dark); font-size:clamp(14px,1.6vw,19px); margin:10px 0; line-height:1.5; }
+  .ev{ background:#f1f5f9; border-left:4px solid var(--gold); border-radius:8px; padding:10px 12px;
+    font-family:"SF Mono",Menlo,monospace; font-size:clamp(11px,1.3vw,14px); color:#334155; }
+  .foot{ margin-top:10px; font-size:12px; color:#94a3b8; }
+  .neg{ color:var(--neg); font-weight:700; }
+  .nav{ position:fixed; bottom:18px; right:24px; display:flex; gap:8px; align-items:center; z-index:50; }
+  .nav button{ border:1px solid #cbd5e1; background:#fff; color:var(--teal); width:40px; height:40px;
+    border-radius:10px; font-size:18px; cursor:pointer; transition:.2s; }
+  .nav button:hover{ background:var(--teal); color:#fff; }
+  #counter{ font-size:14px; color:var(--gray); margin-left:8px; min-width:46px; text-align:center; }
+  .dots{ position:fixed; bottom:24px; left:50%; transform:translateX(-50%); display:flex; gap:8px; z-index:50; }
+  .dot{ width:9px; height:9px; border-radius:50%; background:#cbd5e1; cursor:pointer; transition:.2s; }
+  .dot.on{ background:var(--teal); transform:scale(1.3); }
+  .hint{ position:fixed; bottom:20px; left:24px; font-size:12px; color:#9aa5b1; z-index:50; }
+  .logo{ position:fixed; top:14px; left:24px; font-weight:800; color:var(--teal); font-size:15px; z-index:50; }
+  .logo span{ color:var(--gold); }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div class="logo">🛒 Mercaldas<span> · Copiloto</span></div>
+<div class="deck" id="deck"></div>
+<div class="dots" id="dots"></div>
+<div class="nav"><button onclick="go(idx-1)">‹</button><button onclick="go(idx+1)">›</button><span id="counter"></span></div>
+<div class="hint">← → para navegar · F pantalla completa</div>
+
+<script>
+const A = '<span class="arr">→</span>';
+const slides = [
+  { type:"title", title:"Copiloto Operativo Mercaldas",
+    subs:["Decisiones de comercial e inventario, asistidas por IA",
+          "Sergio Ramos · Desarrollador de Agentes de IA · 2026",
+          "Construido con metodología Spec-Driven Development"] },
+
+  { tag:"El problema", title:"Decidir a ciegas cuesta dinero",
+    bullets:["Decisiones manuales y lentas; datos dispersos (BD, Excel, correos, Power BI)",
+             "Alertas de quiebre / sobrestock llegan TARDE → venta perdida + merma",
+             "Revisar 5 tiendas × 37 productos toma horas cada semana",
+             "No hay traducción de lo técnico al lenguaje de gerencia"] },
+
+  { tag:"La solución", title:"El motor calcula · el LLM traduce · la evidencia respalda",
+    html:`<div class="flow fx">
+      <div class="node"><div class="t">Datos</div><div class="d">ventas, saldos, forecast, comentarios</div></div>${A}
+      <div class="node"><div class="t">Motor (Pandas)</div><div class="d">17 reglas · determinista</div></div>${A}
+      <div class="node alt"><div class="t">LLM</div><div class="d">traduce a negocio</div></div>${A}
+      <div class="node"><div class="t">Respuesta</div><div class="d">+ evidencia (R14)</div></div>
+    </div>
+    <div class="subrow">En decisiones que mueven dinero, la IA <b>nunca</b> es la fuente del número.</div>` },
+
+  { tag:"Arquitectura", title:"Tres capas, un principio",
+    html:`<div class="flow fx">
+      <div class="node dim"><div class="t">Fuentes</div><div class="d">Excel / SQL Server</div></div>${A}
+      <div class="node"><div class="t">Motor Pandas</div><div class="d">reglas R1–R11<br>+ priorización</div></div>${A}
+      <div class="node alt"><div class="t">Copiloto (LLM)</div><div class="d">Groq Llama 3.3<br>traduce + enruta</div></div>${A}
+      <div class="node"><div class="t">Interfaz</div><div class="d">Streamlit</div></div>
+    </div>
+    <div class="subrow fx">En producción: <b>SQL Server</b> → motor → empuja alertas por área
+      <div class="chips"><span class="chip">📊 Power BI</span><span class="chip">💬 Teams</span><span class="chip">✉️ Correo</span><span class="chip">⏰ Cron diario</span></div>
+    </div>` },
+
+  { tag:"Criterio de IA", title:"Qué calcula la regla y qué el LLM",
+    cards:[["Determinista (R1–R11)","Quiebre, sobrestock, rotación y priorización. Pandas puro, auditable, mismo resultado siempre."],
+           ["LLM (R13 / R15)","Traduce a lenguaje de negocio y enruta la alerta al área correcta (Compras/Inventarios/Operaciones)."],
+           ["Gobernanza (R12/14/16/17)","No inventa, cita evidencia, escala a humano si falta dato y cuida lo confidencial."]] },
+
+  { tag:"Ejemplo real", title:"Una alerta, con su evidencia",
+    html:`<div class="ex fx">
+      <div class="q">🤖 ¿Qué productos tienen riesgo de quiebre esta semana?</div>
+      <div class="a"><b>Tomate chonto</b> (PLU 1000) en <b>PDV-02</b> está en <span class="neg">quiebre inminente</span>:
+        stock <b>0</b> unidades, por debajo del mínimo de 5. Es FRUVER (perecedero, alta demanda) → reponer hoy.</div>
+      <div class="ev">🔎 Evidencia (R14): PDV-02 · PLU 1000 · stock 0 &lt; mínimo 5 · cobertura 0 días · foto 2026-05-30 · reglas R1+R2</div>
+      <div class="foot">Fuente de la redacción: LLM (Groq) · Cálculo: motor determinista (Pandas)</div>
+    </div>
+    <div class="subrow fx">Hoy: <b>67 alertas</b> priorizadas · <b>59</b> productos con forecast de baja confianza señalados.</div>` },
+
+  { tag:"Demo en vivo", title:"Véalo funcionando",
+    bullets:["Alertas: 67 priorizadas (R10); filtro por área = Compras",
+             "Copiloto: '¿qué se agota esta semana?' → texto + tabla + evidencia",
+             "Resiliencia: apago la IA → responde igual por plantilla (NFR-5)",
+             "Confidencialidad: 'Vista interna' muestra/oculta proveedor y margen (R17)"] },
+
+  { tag:"Impacto", title:"Valor para el negocio",
+    bullets:["De horas → segundos en revisión de inventario",
+             "Menos venta perdida (anticipa quiebre) y menos merma (perecederos)",
+             "Decisiones priorizadas: qué atender primero, no 67 cosas al azar",
+             "Indicadores: % quiebres evitados, merma reducida, tiempo de análisis, adopción"] },
+
+  { tag:"Riesgos", title:"Cómo los controlo",
+    bullets:["Alucinación → cálculo determinista (R12); sin sustento → evidencia (R14)",
+             "Forecast malo → advertencia (R8/R9); IA caída → plantilla (NFR-5)",
+             "Datos sensibles → ocultos (R17); falta de info → escala a humano (R16)"] },
+
+  { tag:"Metodología", title:"Spec-Driven Development",
+    html:`<div class="pipe fx">
+      <div class="step"><div class="n">1</div><div class="t">specify</div><div class="d">el QUÉ y el PORQUÉ (EARS + Gherkin)</div></div>${A}
+      <div class="step"><div class="n">2</div><div class="t">plan</div><div class="d">el CÓMO + ADRs</div></div>${A}
+      <div class="step"><div class="n">3</div><div class="t">tasks</div><div class="d">tareas pequeñas y verificables</div></div>${A}
+      <div class="step green"><div class="n">4</div><div class="t">tests ✓</div><div class="d">TDD: rojo → verde</div></div>${A}
+      <div class="step"><div class="n">5</div><div class="t">implement</div><div class="d">código trazable</div></div>
+    </div>
+    <div class="subrow fx">Documenté antes de codear → <b>trazable, mantenible y explicable</b>. No es vibe coding.</div>` },
+
+  { tag:"Próximos pasos", title:"Hacia producción",
+    bullets:["Conectar SQL Server real + push a Teams / Power BI",
+             "Sugerencia de cantidad de reposición (con aviso de confianza)",
+             "Lector de comentarios (NLP) y memoria de conversación",
+             "Evolución a agente multi-herramienta (ReAct) y multi-área"] },
+
+  { type:"title", title:"Gracias",
+    subs:["Un copiloto que decide con reglas, comunica con IA y nunca inventa",
+          "Construido con criterio y método (Spec-Driven)","¿Preguntas?"] },
+];
+
+const deck = document.getElementById("deck"), dots = document.getElementById("dots");
+slides.forEach((s, i) => {
+  const el = document.createElement("section");
+  el.className = "slide" + (s.type === "title" ? " center" : "");
+  let html = "";
+  if (s.type === "title") {
+    html = `<h1>${s.title}</h1>` + s.subs.map(x => `<p class="sub">${x}</p>`).join("");
+  } else {
+    html += s.tag ? `<span class="tag">${s.tag}</span>` : "";
+    html += `<div class="bar"></div><h2>${s.title}</h2>`;
+    if (s.html) html += s.html;
+    else if (s.cards) html += `<div class="cards">` + s.cards.map(c => `<div class="card"><h3>${c[0]}</h3><p>${c[1]}</p></div>`).join("") + `</div>`;
+    else html += "<ul>" + s.bullets.map(b => `<li>${b}</li>`).join("") + "</ul>";
+  }
+  el.innerHTML = html;
+  deck.appendChild(el);
+  const d = document.createElement("div"); d.className = "dot"; d.onclick = () => go(i); dots.appendChild(d);
+});
+
+let idx = 0;
+const els = [...document.querySelectorAll(".slide")], dotEls = [...document.querySelectorAll(".dot")];
+function go(n){
+  idx = Math.max(0, Math.min(slides.length - 1, n));
+  els.forEach((e, i) => { e.classList.toggle("active", i === idx); e.classList.toggle("prev", i < idx); });
+  dotEls.forEach((d, i) => d.classList.toggle("on", i === idx));
+  document.getElementById("progress").style.width = ((idx + 1) / slides.length * 100) + "%";
+  document.getElementById("counter").textContent = (idx + 1) + " / " + slides.length;
+}
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight" || e.key === " ") go(idx + 1);
+  else if (e.key === "ArrowLeft") go(idx - 1);
+  else if (e.key.toLowerCase() === "f") { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+});
+document.querySelector(".deck").addEventListener("click", e => {
+  if (e.target.closest(".nav,.dots")) return;
+  if (e.clientX > window.innerWidth * 0.5) go(idx + 1); else go(idx - 1);
+});
+go(0);
+</script>
+</body>
+</html>
